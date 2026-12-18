@@ -16,16 +16,19 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Generate Complete JARVIS Android Project
+      - name: Build JARVIS APK
         run: |
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+
+          wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q gradle-8.7-bin.zip
+          export PATH=$PWD/gradle-8.7/bin:$PATH
+
           find . -mindepth 1 -maxdepth 1 ! -name '.github' -exec rm -rf {} +
           mkdir -p app/src/main/java/com/ironman/jarvis
+
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
 
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
@@ -67,11 +70,11 @@ jobs:
           }
           android {
               namespace = "com.ironman.jarvis"
-              compileSdk = 35
+              compileSdk = 34
               defaultConfig {
                   applicationId = "com.ironman.jarvis"
                   minSdk = 26
-                  targetSdk = 35
+                  targetSdk = 34
                   versionCode = 3
                   versionName = "3.0"
               }
@@ -946,8 +949,6 @@ jobs:
           }
           EOF
 
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" || true
           gradle assembleDebug --no-daemon
 
       - name: Upload JARVIS APK
