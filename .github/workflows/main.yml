@@ -16,13 +16,18 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      # ✅ FIX: "tools" package हटाकर सिर्फ ज़रूरी SDK पैकेज इंस्टॉल करें
+      # ✅ FIX: 'tools' पैकेज की गलती से बचने के लिए packages खाली रखें
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: ''
 
-      # ✅ FIX: Gradle को मैन्युअली डाउनलोड करने के बजाय ऑफ़िशियल एक्शन से इंस्टॉल करें
+      # ✅ FIX: ज़रूरी SDK पैकेज खुद स्थापित करें
+      - name: Install Android SDK Packages
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
       - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -83,6 +88,7 @@ jobs:
           android {
               namespace = "com.ironman.jarvis"
               compileSdk = 34
+              buildToolsVersion = "34.0.0"
               defaultConfig {
                   applicationId = "com.ironman.jarvis"
                   minSdk = 26
@@ -104,7 +110,6 @@ jobs:
               }
           }
           dependencies {
-              // 100% Native Android SDK - कोई एक्सटर्नल लाइब्रेरी नहीं
           }
           EOF
 
