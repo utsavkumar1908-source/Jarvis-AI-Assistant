@@ -16,20 +16,29 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Build JARVIS APK
+      # ✅ FIX: "tools" package हटाकर सिर्फ ज़रूरी SDK पैकेज इंस्टॉल करें
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      # ✅ FIX: Gradle को मैन्युअली डाउनलोड करने के बजाय ऑफ़िशियल एक्शन से इंस्टॉल करें
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate JARVIS Project & Build APK
         run: |
-          export ANDROID_HOME=/usr/local/lib/android/sdk
-          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          set -e
+          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-          wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip
-          unzip -q gradle-8.7-bin.zip
-          export PATH=$PWD/gradle-8.7/bin:$PATH
-
+          # पुरानी फाइलें साफ़ करें (सिर्फ .github रहने दें)
           find . -mindepth 1 -maxdepth 1 ! -name '.github' -exec rm -rf {} +
           mkdir -p app/src/main/java/com/ironman/jarvis
 
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-
+          # --- settings.gradle.kts ---
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
               repositories {
@@ -49,6 +58,7 @@ jobs:
           include(":app")
           EOF
 
+          # --- build.gradle.kts (Root) ---
           cat << 'EOF' > build.gradle.kts
           plugins {
               id("com.android.application") version "8.5.2" apply false
@@ -56,6 +66,7 @@ jobs:
           }
           EOF
 
+          # --- gradle.properties ---
           cat << 'EOF' > gradle.properties
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
@@ -63,6 +74,7 @@ jobs:
           android.nonTransitiveRClass=true
           EOF
 
+          # --- app/build.gradle.kts ---
           cat << 'EOF' > app/build.gradle.kts
           plugins {
               id("com.android.application")
@@ -92,9 +104,11 @@ jobs:
               }
           }
           dependencies {
+              // 100% Native Android SDK - कोई एक्सटर्नल लाइब्रेरी नहीं
           }
           EOF
 
+          # --- AndroidManifest.xml ---
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -122,6 +136,7 @@ jobs:
           </manifest>
           EOF
 
+          # --- ArcReactorView.kt ---
           cat << 'EOF' > app/src/main/java/com/ironman/jarvis/ArcReactorView.kt
           package com.ironman.jarvis
 
@@ -196,6 +211,7 @@ jobs:
           }
           EOF
 
+          # --- MainActivity.kt ---
           cat << 'EOF' > app/src/main/java/com/ironman/jarvis/MainActivity.kt
           package com.ironman.jarvis
 
@@ -949,6 +965,7 @@ jobs:
           }
           EOF
 
+          # 🔨 बिल्ड शुरू करें
           gradle assembleDebug --no-daemon
 
       - name: Upload JARVIS APK
